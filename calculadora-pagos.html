@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<script src="https://pablogiacomelli.github.io/panel-general/auth.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculadora de Pagos · MAHRA / ARJE</title>
+<style>
+  :root{--bg:#0f1420;--card:#171e2e;--card2:#1d2537;--line:#2a3550;--tx:#e7ecf5;--mut:#93a0bb;--acc:#4f8cff;--ok:#3fd08a;--warn:#f5b64b;--err:#f2685f;--pur:#a98bff}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.45;padding:26px 18px 90px}
+  .wrap{max-width:1120px;margin:0 auto}
+  header h1{font-size:22px;margin:0 0 4px}
+  header p{color:var(--mut);margin:0 0 14px;font-size:13.5px;max-width:820px}
+  .stickybar{position:sticky;top:0;z-index:20;background:var(--bg);padding-top:8px}
+  .tabs{display:flex;gap:6px;margin:0 0 10px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .tabs button{background:transparent;border:none;border-bottom:2px solid transparent;padding:10px 15px;font-size:13.5px;color:var(--mut);font-weight:600;margin-bottom:-1px;cursor:pointer}
+  .tabs button.active{color:var(--tx);border-bottom-color:var(--acc)}
+  .sumstrip{display:flex;gap:16px;flex-wrap:wrap;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 14px;margin:0 0 16px;font-size:12.8px;color:var(--mut)}
+  .sumstrip .lbl{display:inline-flex;align-items:center;gap:5px}
+  .sumstrip b{color:var(--tx);font-variant-numeric:tabular-nums}
+  .sumstrip b.neg{color:var(--err)} .sumstrip b.pos{color:var(--ok)}
+  .panel[hidden]{display:none}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;color:var(--mut);font-size:11px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;padding:8px 10px;border-bottom:1px solid var(--line)}
+  td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+  tr:hover td{background:var(--card)}
+  tfoot td{font-weight:700;border-top:2px solid var(--line);border-bottom:none;background:var(--card)}
+  .num{font-variant-numeric:tabular-nums;text-align:right}
+  input,select{background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:12.5px;font-family:inherit}
+  input:focus,select:focus{outline:none;border-color:var(--acc)}
+  input.t{width:100%}
+  input.money{width:120px;text-align:right;font-variant-numeric:tabular-nums}
+  input.dt{width:140px}
+  select.sel{width:100%;min-width:120px}
+  select.mov{width:100px}
+  .chip{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:600}
+  .chip.eg{background:rgba(242,104,95,.16);color:var(--err)}
+  .chip.in{background:rgba(63,208,138,.16);color:var(--ok)}
+  .del{background:transparent;border:1px solid var(--line);color:var(--mut);border-radius:7px;width:28px;height:28px;font-size:14px;cursor:pointer;line-height:1}
+  .del:hover{border-color:var(--err);color:var(--err)}
+  .btn{background:var(--acc);color:#fff;border:none;border-radius:9px;padding:9px 15px;font-size:13px;font-weight:600;cursor:pointer}
+  .btn:hover{filter:brightness(1.08)}
+  .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--tx)}
+  .btn.ghost:hover{border-color:var(--acc)}
+  .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 14px}
+  .bar .sp{margin-left:auto}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:18px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .kpi .k{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.4px}
+  .kpi .v{font-size:23px;font-weight:700;margin-top:5px;font-variant-numeric:tabular-nums}
+  .kpi .s{font-size:11.5px;color:var(--mut);margin-top:3px}
+  .kpi.bad .v{color:var(--err)} .kpi.good .v{color:var(--ok)} .kpi.acc .v{color:var(--acc)} .kpi.warn .v{color:var(--warn)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 16px 8px;margin-bottom:16px}
+  .card h3{margin:0 0 4px;font-size:14.5px}
+  .card .sub{color:var(--mut);font-size:12px;margin:0 0 12px}
+  .cv{position:relative;height:300px}
+  .ctip{position:absolute;z-index:5;pointer-events:none;transform:translate(-50%,-100%);background:#0b101b;border:1px solid var(--line);border-radius:9px;padding:8px 12px;font-size:12px;color:var(--mut);white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+  .ctip[hidden]{display:none}
+  .ctip b{display:block;font-size:15px;color:var(--tx);font-variant-numeric:tabular-nums}
+  .ctip b.neg{color:var(--err)}
+  .chit{cursor:pointer;outline:none}
+  .cpt{transition:r .12s;pointer-events:none}
+  .cpt.on{r:6px;stroke:#e7ecf5;stroke-width:2}
+  .neg{color:var(--err)!important}
+  .pos{color:var(--ok)}
+  .foot{color:var(--mut);font-size:11.5px;text-align:center;margin-top:22px}
+  .row-neg td{background:rgba(242,104,95,.06)}
+  .pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600}
+  .pill.ok{background:rgba(63,208,138,.16);color:var(--ok)}
+  .pill.bad{background:rgba(242,104,95,.16);color:var(--err)}
+  .paid input,.paid select{opacity:.45}
+  .hint{color:var(--mut);font-size:12px;margin:2px 0 12px}
+  .tag{font-size:11px;color:var(--mut)}
+  @media(max-width:820px){ body{padding:14px 10px 70px} .money{width:100px} .dt{width:130px} header h1{font-size:19px} .kpi .v{font-size:19px} .sumstrip{gap:10px;font-size:12px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Calculadora de Pagos — MAHRA / ARJE</h1>
+    <p>Cargá los <b>saldos disponibles</b> de cada cuenta y los <b>vencimientos</b> (con fecha, monto, tipo y de qué cuenta se paga). La calculadora te dice cuánto tenés que pagar, cuánto te queda y en qué fecha te quedás corto. Se guarda en n8n: la ves igual en la compu y en el celular.</p>
+  </header>
+
+  <div id="storeWarn" style="display:none;background:rgba(242,104,95,.14);border:1px solid var(--err);color:var(--err);border-radius:10px;padding:11px 14px;font-size:12.8px;margin-bottom:14px;line-height:1.5"></div>
+
+  <div class="stickybar">
+    <div class="tabs">
+      <button id="tb-res" class="active">Resumen</button>
+      <button id="tb-vto">Vencimientos</button>
+      <button id="tb-sal">Saldos por cuenta</button>
+    </div>
+    <div class="sumstrip" id="sumStrip">
+      <span class="lbl">Disponible <b id="sDisp">$0</b></span>
+      <span class="lbl">A pagar <b class="neg" id="sPagar">$0</b></span>
+      <span class="lbl">Ingresos <b class="pos" id="sIng">$0</b></span>
+      <span class="lbl">Balance <b id="sBal">$0</b></span>
+      <span class="lbl" style="margin-left:auto" id="sSync">Cargando…</span>
+    </div>
+  </div>
+
+  <!-- RESUMEN -->
+  <div id="panel-res" class="panel">
+    <div class="kpis">
+      <div class="kpi"><div class="k">Disponible hoy</div><div class="v" id="kDisp">$0</div><div class="s">suma de saldos de cuentas</div></div>
+      <div class="kpi bad"><div class="k">A pagar (pendiente)</div><div class="v" id="kPagar">$0</div><div class="s" id="kPagarSub">0 vencimientos</div></div>
+      <div class="kpi good"><div class="k">Ingresos por cobrar</div><div class="v" id="kIng">$0</div><div class="s">entradas futuras cargadas</div></div>
+      <div class="kpi acc"><div class="k">Balance final</div><div class="v" id="kBal">$0</div><div class="s">disponible + ingresos − pagos</div></div>
+    </div>
+
+    <div class="card">
+      <h3>Saldo proyectado por fecha</h3>
+      <p class="sub">Arranca en el disponible de hoy y va sumando ingresos y restando pagos en cada vencimiento. Donde la línea cruza a rojo, te quedás sin fondos. Pasá el mouse por un punto (o tocalo en el celular) para ver el saldo de ese día.</p>
+      <div class="cv" id="chFlujo"></div>
+    </div>
+
+    <div class="card">
+      <h3>Detalle por fecha de vencimiento</h3>
+      <p class="sub">Como la tabla dinámica de tu planilla: por cada fecha, cuánto entra, cuánto sale y con cuánto quedás acumulado.</p>
+      <div style="overflow-x:auto">
+      <table id="tblFecha">
+        <thead><tr>
+          <th>Fecha</th><th class="num">Ingresos</th><th class="num">Pagos</th><th class="num">Neto del día</th><th class="num">Saldo acumulado</th><th></th>
+        </tr></thead>
+        <tbody id="fechaBody"></tbody>
+      </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Situación por cuenta</h3>
+      <p class="sub">Cuánto tenés en cada cuenta hoy y con cuánto quedás después de sus pagos e ingresos asignados. En rojo, las cuentas que no alcanzan.</p>
+      <div style="overflow-x:auto">
+      <table id="tblCta">
+        <thead><tr>
+          <th>Cuenta</th><th class="num">Saldo hoy</th><th class="num">+ Ingresos</th><th class="num">− Pagos</th><th class="num">Saldo proyectado</th><th class="num">Estado</th>
+        </tr></thead>
+        <tbody id="ctaBody"></tbody>
+        <tfoot><tr><td>Total</td><td class="num" id="fCtaSaldo">$0</td><td class="num" id="fCtaIng">$0</td><td class="num" id="fCtaPag">$0</td><td class="num" id="fCtaProy">$0</td><td></td></tr></tfoot>
+      </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- VENCIMIENTOS -->
+  <div id="panel-vto" class="panel" hidden>
+    <div class="bar">
+      <select id="fCta" class="sel" style="width:auto"><option value="">Todas las cuentas</option></select>
+      <select id="fTipo" class="sel" style="width:auto"><option value="">Todos los tipos</option></select>
+      <label class="tag" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="fHidePaid" style="width:auto"> Ocultar pagados</label>
+      <button class="btn ghost" id="btnSortVto">Ordenar por fecha</button>
+      <span class="sp"></span>
+      <button class="btn" id="btnAddVto">+ Agregar vencimiento</button>
+    </div>
+    <p class="hint">Las filas quedan en el orden en que las cargás; usá <b>Ordenar por fecha</b> cuando quieras acomodarlas. Marcá un vencimiento como <b>pagado</b> con el tilde de la última columna: deja de contar en el balance proyectado (ya salió de tu saldo). El "Tipo" es el medio de pago (cheque, transferencia, etc.) y la "Cuenta" es de dónde sale la plata.</p>
+    <div style="overflow-x:auto">
+    <table id="tblVto">
+      <thead><tr>
+        <th style="width:150px">Fecha</th>
+        <th>Detalle</th>
+        <th style="width:150px">Cuenta (de dónde)</th>
+        <th style="width:140px">Tipo</th>
+        <th style="width:110px">Mov.</th>
+        <th style="width:130px;text-align:right">Monto</th>
+        <th style="width:60px;text-align:center">Pagado</th>
+        <th style="width:40px"></th>
+      </tr></thead>
+      <tbody id="vtoBody"></tbody>
+      <tfoot>
+        <tr><td colspan="5" class="num">Total a pagar (pendiente)</td><td class="num neg" id="vtoTotPag">$0</td><td colspan="2"></td></tr>
+        <tr><td colspan="5" class="num">Total a cobrar (pendiente)</td><td class="num pos" id="vtoTotIng">$0</td><td colspan="2"></td></tr>
+      </tfoot>
+    </table>
+    </div>
+  </div>
+
+  <!-- SALDOS -->
+  <div id="panel-sal" class="panel" hidden>
+    <div class="bar">
+      <span class="sp"></span>
+      <button class="btn" id="btnAddCta">+ Agregar cuenta</button>
+    </div>
+    <p class="hint">El saldo disponible de cada cuenta hoy. La suma es tu punto de partida. Podés renombrar, ajustar montos, agregar o borrar cuentas; los vencimientos las toman de acá.</p>
+    <div style="overflow-x:auto">
+    <table id="tblSal">
+      <thead><tr>
+        <th>Cuenta</th>
+        <th style="width:180px;text-align:right">Saldo disponible</th>
+        <th style="width:40px"></th>
+      </tr></thead>
+      <tbody id="salBody"></tbody>
+      <tfoot><tr><td>Total disponible</td><td class="num" id="salTot">$0</td><td></td></tr></tfoot>
+    </table>
+    </div>
+  </div>
+
+  <div class="bar" style="margin-top:18px">
+    <button class="btn ghost" id="btnExport">Exportar datos</button>
+    <button class="btn ghost" id="btnImport">Importar datos</button>
+    <input type="file" id="imp" accept="application/json" style="display:none">
+    <span class="sp"></span>
+    <button class="btn ghost" id="btnClear" style="border-color:var(--err);color:var(--err)">Vaciar todo</button>
+  </div>
+
+  <div class="foot">Los datos se guardan en n8n (tabla calc_pagos) cada vez que cambiás algo. Para pasar lo que tenías en la calculadora vieja: allá <b>Exportar datos</b> y acá <b>Importar datos</b>; las acreditaciones de Nave cargadas acá se conservan.</div>
+</div>
+
+<script>
+  const CTA_KEY="mahra-calc-cuentas-v1", VTO_KEY="mahra-calc-vtos-v1";
+  const MESES3=["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
+  const TIPOS=["Cheque","Transferencia","Efectivo","Débito","Saldo cuenta","Tarjeta","Acreditación","Otro"];
+
+  let CUENTAS=[], VTOS=[], curTab='res';
+  let uidN = 1;
+  const uid=()=>'x'+(uidN++);
+  // asegura que el contador de IDs siga DESPUÉS del id más alto ya existente,
+  // para que al reabrir con datos guardados una fila nueva no reciba un id repetido
+  function bumpUid(){ let mx=0; [...CUENTAS,...VTOS].forEach(o=>{ const m=/^x(\d+)$/.exec((o&&o.id)||''); if(m){ const n=+m[1]; if(n>mx)mx=n; } }); if(uidN<=mx) uidN=mx+1; }
+  // repara datos: garantiza un id único por fila (arregla datos ya dañados por versiones viejas)
+  function ensureUniqueIds(){ const seen=new Set(); let fixed=false;
+    [CUENTAS,VTOS].forEach(arr=>arr.forEach(o=>{ if(!o.id||seen.has(o.id)){ o.id=uid(); fixed=true; } seen.add(o.id); })); return fixed; }
+
+  /* ---------- helpers ---------- */
+  const num=v=>{ if(v==null)return 0; let s=String(v).replace(/[^\d.,-]/g,'').trim(); if(!s||s==='-')return 0; s=s.replace(/[.,](?=\d{3}(\D|$))/g,''); s=s.replace(',', '.'); const n=parseFloat(s); return isNaN(n)?0:n; };
+  const fmt=n=>{ const neg=n<0; const v='$'+Math.round(Math.abs(n)).toLocaleString('es-AR'); return neg?'-'+v:v; };
+  const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const todayISO=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+  function fmtFecha(iso){ if(!iso) return '—'; const p=String(iso).split('-'); if(p.length<3) return iso; return (+p[2])+'/'+(+p[1])+'/'+p[0]; }
+  function fmtFechaCorta(iso){ const p=String(iso).split('-'); if(p.length<3) return iso; return (+p[2])+' '+MESES3[(+p[1])-1]; }
+
+  /* ---------- guardado en n8n (13/12/2026) ---------- */
+  const API='https://n8n.mahra-ai.online/webhook/calc-pagos';
+  let BASE='', LISTO=false, tGuardar=null, guardando=false, pendiente=false;
+  function sync(t,mal){ const s=document.getElementById('sSync'); if(s){ s.textContent=t; s.style.color=mal?'var(--err)':''; } }
+  function aviso(t){ const w=document.getElementById('storeWarn'); if(!w) return; w.style.display=t?'block':'none'; w.textContent=t||''; }
+  async function api(body){ const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}); return r.json(); }
+  function programar(){ if(!LISTO) return; sync('Sin guardar…'); clearTimeout(tGuardar); tGuardar=setTimeout(guardar,700); }
+  async function guardar(forzar){
+    if(guardando){ pendiente=true; return; }
+    guardando=true; sync('Guardando…');
+    try{
+      const r=await api({accion:'guardar',datos:{cuentas:CUENTAS,vtos:VTOS},base:BASE,forzar:!!forzar});
+      if(r.ok){ BASE=r.actualizado; aviso(''); sync('Guardado ✓'); }
+      else if(r.error==='conflicto'){
+        sync('No guardado',true);
+        if(confirm('Estos datos se cambiaron desde otro dispositivo después de que abriste la página.\n\nAceptar: traer lo último (se pierde lo que cambiaste acá).\nCancelar: guardar lo de acá encima.')){ aplicar(r); renderAll(); sync('Actualizado ✓'); }
+        else { guardando=false; return guardar(true); }
+      } else { sync('Error al guardar',true); aviso('No se pudo guardar: '+(r.error||'error')+'. Lo que cargues no queda guardado hasta que vuelva a funcionar.'); }
+    }catch(e){ sync('Sin conexión',true); aviso('No se pudo guardar (sin conexión). Reintento al próximo cambio.'); }
+    guardando=false; if(pendiente){ pendiente=false; guardar(); }
+  }
+  function aplicar(r){ const d=r.datos||{}; CUENTAS=Array.isArray(d.cuentas)?d.cuentas:[]; VTOS=Array.isArray(d.vtos)?d.vtos:[]; BASE=r.actualizado||''; bumpUid(); VTOS.forEach(v=>{ if(!v.mov)v.mov='eg'; }); ensureUniqueIds(); }
+  const saveCta=()=>programar();
+  const saveVto=()=>programar();
+
+  /* ---------- seed (ejemplo del Excel) ---------- */
+  function seed(){
+    CUENTAS=[
+      {id:uid(),nombre:"MERCADOPAGO",saldo:2700000},
+      {id:uid(),nombre:"VENT TARJ",saldo:600000},
+      {id:uid(),nombre:"BCO GALICIA",saldo:0},
+      {id:uid(),nombre:"BCO MACRO",saldo:0},
+      {id:uid(),nombre:"BCO STA FE",saldo:0},
+      {id:uid(),nombre:"BOCATTA",saldo:0},
+      {id:uid(),nombre:"PAGO NUBE",saldo:0},
+      {id:uid(),nombre:"FINANCIERA",saldo:0},
+      {id:uid(),nombre:"BRUBANK",saldo:0},
+      {id:uid(),nombre:"UALA",saldo:0},
+      {id:uid(),nombre:"EFECTIVO",saldo:0},
+      {id:uid(),nombre:"DOLARES",saldo:0}
+    ];
+    VTOS=[
+      {id:uid(),fecha:"2026-06-20",detalle:"Cheque",cuenta:"BCO MACRO",tipo:"Cheque",mov:"eg",monto:500000,pagado:false},
+      {id:uid(),fecha:"2026-06-27",detalle:"Cheque",cuenta:"BCO MACRO",tipo:"Cheque",mov:"eg",monto:1000000,pagado:false},
+      {id:uid(),fecha:"2026-07-04",detalle:"Cheque",cuenta:"BCO STA FE",tipo:"Cheque",mov:"eg",monto:400000,pagado:false},
+      {id:uid(),fecha:"2026-07-11",detalle:"Cheque",cuenta:"BCO MACRO",tipo:"Cheque",mov:"eg",monto:500000,pagado:false},
+      {id:uid(),fecha:"2026-07-11",detalle:"Cheque",cuenta:"BCO STA FE",tipo:"Cheque",mov:"eg",monto:3300000,pagado:false}
+    ];
+    saveCta(); saveVto();
+  }
+  async function load(){
+    try{
+      const r=await api({accion:'leer'});
+      if(!r.ok){ sync('Sin datos',true); if(r.error!=='sin_sesion') aviso('No se pudieron leer los datos: '+(r.error||'error')); return false; }
+      aplicar(r); LISTO=true; sync('Guardado ✓'); return true;
+    }catch(e){ sync('Sin conexión',true); aviso('No se pudieron leer los datos (sin conexión). Recargá la página.'); return false; }
+  }
+
+  /* ---------- tabs ---------- */
+  function showTab(t){
+    curTab=t;
+    ['res','vto','sal'].forEach(x=>{document.getElementById('panel-'+x).hidden=(x!==t); document.getElementById('tb-'+x).classList.toggle('active',x===t);});
+    renderAll();
+  }
+  function renderAll(){ if(curTab==='res') renderResumen(); else if(curTab==='vto') renderVtos(); else renderSaldos(); refreshFilters(); updateSticky(); }
+  function updateSticky(){
+    const disp=totalDisponible(), pag=totalPagar(), ing=totalIngresos(), bal=balanceFinal();
+    const g=id=>document.getElementById(id);
+    if(g('sDisp')) g('sDisp').textContent=fmt(disp);
+    if(g('sPagar')) g('sPagar').textContent='-'+fmt(pag);
+    if(g('sIng')) g('sIng').textContent=fmt(ing);
+    const b=g('sBal'); if(b){ b.textContent=fmt(bal); b.classList.toggle('neg',bal<0); b.classList.toggle('pos',bal>=0); }
+  }
+
+  /* ---------- cálculos ---------- */
+  const totalDisponible=()=>CUENTAS.reduce((s,c)=>s+num(c.saldo),0);
+  const vtosActivos=()=>VTOS.filter(v=>!v.pagado);
+  const totalPagar=()=>vtosActivos().filter(v=>v.mov==='eg').reduce((s,v)=>s+num(v.monto),0);
+  const totalIngresos=()=>vtosActivos().filter(v=>v.mov==='in').reduce((s,v)=>s+num(v.monto),0);
+  const balanceFinal=()=>totalDisponible()+totalIngresos()-totalPagar();
+
+  function porFecha(){
+    const m={};
+    vtosActivos().forEach(v=>{ const f=v.fecha||'—'; (m[f]=m[f]||{fecha:f,ing:0,pag:0}); if(v.mov==='in')m[f].ing+=num(v.monto); else m[f].pag+=num(v.monto); });
+    const arr=Object.values(m).sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha)));
+    let acc=totalDisponible();
+    arr.forEach(r=>{ r.neto=r.ing-r.pag; acc+=r.neto; r.acum=acc; });
+    return arr;
+  }
+  function porCuenta(){
+    const base={}; CUENTAS.forEach(c=>{ base[c.nombre]={nombre:c.nombre,saldo:num(c.saldo),ing:0,pag:0}; });
+    vtosActivos().forEach(v=>{ const k=v.cuenta||'(sin asignar)'; if(!base[k]) base[k]={nombre:k,saldo:0,ing:0,pag:0}; if(v.mov==='in')base[k].ing+=num(v.monto); else base[k].pag+=num(v.monto); });
+    return Object.values(base).map(c=>({...c,proy:c.saldo+c.ing-c.pag}));
+  }
+
+  /* ---------- RESUMEN ---------- */
+  const kM=v=>{ const a=Math.abs(v); if(a>=1000000) return '$'+(v/1000000).toFixed(1)+'M'; if(a>=1000) return '$'+Math.round(v/1000)+'k'; return '$'+Math.round(v); };
+  // gráfico de líneas en SVG propio (sin librerías externas → funciona aunque el panel bloquee CDNs)
+  function renderFlujoChart(labels,data,hoyIdx,info,disp){
+    const host=document.getElementById('chFlujo'); if(!host) return;
+    if(!data||data.length===0){ host.innerHTML='<div class="tag" style="padding:24px 4px">Sin vencimientos para graficar.</div>'; return; }
+    const W=Math.max(360,Math.floor(host.clientWidth||760)), H=280, padL=60, padR=16, padT=40, padB=30;
+    const min=Math.min(0,...data), max=Math.max(0,...data), span=(max-min)||1, n=data.length;
+    const X=i=> padL+(W-padL-padR)*(n===1?0.5:i/(n-1));
+    const Y=v=> padT+(H-padT-padB)*(1-(v-min)/span);
+    const col=v=>v<0?'#f2685f':'#4f8cff';
+    let seg=''; for(let i=1;i<n;i++){ const c=(data[i]<0||data[i-1]<0)?'#f2685f':'#4f8cff'; seg+=`<line x1="${X(i-1).toFixed(1)}" y1="${Y(data[i-1]).toFixed(1)}" x2="${X(i).toFixed(1)}" y2="${Y(data[i]).toFixed(1)}" stroke="${c}" stroke-width="2"/>`; }
+    let pts=''; for(let i=0;i<n;i++){ pts+=`<circle cx="${X(i).toFixed(1)}" cy="${Y(data[i]).toFixed(1)}" r="3.4" fill="${col(data[i])}" class="cpt" data-i="${i}"/>`; }
+    // zonas sensibles invisibles, más grandes que el punto
+    const hr=n>1?Math.max(5,Math.min(15,(X(1)-X(0))/2)):15;
+    let hits=''; for(let i=0;i<n;i++){ hits+=`<circle cx="${X(i).toFixed(1)}" cy="${Y(data[i]).toFixed(1)}" r="${hr.toFixed(1)}" fill="transparent" class="chit" data-i="${i}" tabindex="0" aria-label="${esc((info[i]||{}).titulo)}: saldo ${fmt(data[i])}"/>`; }
+    const yset=[...new Set([max,(max+min)/2,min,(min<0&&max>0?0:max)])];
+    let grid=''; yset.forEach(v=>{ const yy=Y(v).toFixed(1); grid+=`<line x1="${padL}" y1="${yy}" x2="${W-padR}" y2="${yy}" stroke="rgba(255,255,255,0.06)"/><text x="${padL-8}" y="${(Y(v)+3).toFixed(1)}" text-anchor="end" font-size="10" fill="#93a0bb">${kM(v)}</text>`; });
+    let zero=''; if(min<0&&max>0){ const yz=Y(0).toFixed(1); zero=`<line x1="${padL}" y1="${yz}" x2="${W-padR}" y2="${yz}" stroke="rgba(242,104,95,.55)" stroke-dasharray="5 4"/>`; }
+    // línea "hoy" en su posición cronológica real
+    const hx=n===1?X(0):X(Math.max(0,Math.min(n-1,hoyIdx==null?0:hoyIdx)));
+    const anc=hx<padL+130?'start':(hx>W-padR-130?'end':'middle');
+    const hoy=`<line x1="${hx.toFixed(1)}" y1="${padT-12}" x2="${hx.toFixed(1)}" y2="${(H-padB).toFixed(1)}" stroke="rgba(231,236,245,.40)" stroke-dasharray="4 4"/><text x="${hx.toFixed(1)}" y="${padT-18}" text-anchor="${anc}" font-size="12" fill="#93a0bb">Hoy · Disponible <tspan font-size="14" font-weight="700" fill="${disp<0?'#f2685f':'#e7ecf5'}">${fmt(disp)}</tspan></text>`;
+    let xl=''; const step=Math.max(1,Math.ceil(n/10));
+    for(let i=0;i<n;i++){ if(i%step!==0 && i!==n-1) continue; xl+=`<text x="${X(i).toFixed(1)}" y="${H-8}" text-anchor="middle" font-size="10" fill="#93a0bb">${esc(labels[i])}</text>`; }
+    host.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" preserveAspectRatio="xMidYMid meet" style="display:block">${grid}${zero}${hoy}${seg}${pts}${xl}${hits}</svg><div class="ctip" hidden></div>`;
+    // saldo al posicionarse sobre cada punto
+    const tip=host.querySelector('.ctip');
+    const ocultar=()=>{ tip.hidden=true; host.querySelectorAll('.cpt.on').forEach(c=>c.classList.remove('on')); };
+    const mostrar=i=>{
+      ocultar();
+      const c=host.querySelector('.cpt[data-i="'+i+'"]'), d=info[i]||{};
+      c.classList.add('on');
+      tip.innerHTML=`${esc(d.titulo)}<b class="${data[i]<0?'neg':''}">${d.inicio?'Disponible':'Saldo'} ${fmt(data[i])}</b>`
+        +(d.ing?`<span class="pos">+ ${fmt(d.ing)}</span> ingresos<br>`:'')+(d.pag?`<span class="neg">− ${fmt(d.pag)}</span> pagos`:'');
+      tip.hidden=false;
+      const hb=host.getBoundingClientRect(), cb=c.getBoundingClientRect(), tw=tip.offsetWidth, th=tip.offsetHeight;
+      const cx=cb.left+cb.width/2-hb.left, cy=cb.top+cb.height/2-hb.top;
+      tip.style.left=Math.max(tw/2,Math.min(hb.width-tw/2,cx))+'px';
+      tip.style.top=(cy-th-12>=0?cy-12:cy+th+12)+'px'; // si no entra arriba, va abajo
+    };
+    host.querySelectorAll('.chit').forEach(h=>{ const i=+h.dataset.i;
+      h.addEventListener('pointerenter',()=>mostrar(i)); h.addEventListener('click',()=>mostrar(i)); h.addEventListener('focus',()=>mostrar(i));
+      h.addEventListener('pointerleave',e=>{ if(e.pointerType==='mouse') ocultar(); }); h.addEventListener('blur',ocultar); });
+  }
+
+  function renderResumen(){
+    const disp=totalDisponible(), pag=totalPagar(), ing=totalIngresos(), bal=balanceFinal();
+    document.getElementById('kDisp').textContent=fmt(disp);
+    document.getElementById('kPagar').textContent=fmt(pag);
+    document.getElementById('kPagarSub').textContent=vtosActivos().filter(v=>v.mov==='eg').length+' vencimientos';
+    document.getElementById('kIng').textContent=fmt(ing);
+    const kb=document.getElementById('kBal'); kb.textContent=fmt(bal); kb.classList.toggle('neg',bal<0); kb.classList.toggle('pos',bal>=0);
+
+    // tabla por fecha
+    const arr=porFecha(), fb=document.getElementById('fechaBody');
+    if(arr.length===0){ fb.innerHTML='<tr><td colspan="6" class="tag">No hay vencimientos pendientes cargados.</td></tr>'; }
+    else fb.innerHTML=arr.map(r=>`<tr class="${r.acum<0?'row-neg':''}">
+        <td>${fmtFecha(r.fecha)}</td>
+        <td class="num pos">${r.ing?fmt(r.ing):'—'}</td>
+        <td class="num neg">${r.pag?'-'+fmt(r.pag):'—'}</td>
+        <td class="num ${r.neto<0?'neg':'pos'}">${fmt(r.neto)}</td>
+        <td class="num ${r.acum<0?'neg':''}" style="font-weight:600">${fmt(r.acum)}</td>
+        <td>${r.acum<0?'<span class="pill bad">sin fondos</span>':'<span class="pill ok">ok</span>'}</td>
+      </tr>`).join('');
+
+    // tabla por cuenta
+    const cs=porCuenta(), cb=document.getElementById('ctaBody');
+    cs.sort((a,b)=>a.proy-b.proy);
+    cb.innerHTML=cs.map(c=>`<tr class="${c.proy<0?'row-neg':''}">
+        <td>${esc(c.nombre)}</td>
+        <td class="num">${fmt(c.saldo)}</td>
+        <td class="num pos">${c.ing?fmt(c.ing):'—'}</td>
+        <td class="num neg">${c.pag?'-'+fmt(c.pag):'—'}</td>
+        <td class="num ${c.proy<0?'neg':''}" style="font-weight:600">${fmt(c.proy)}</td>
+        <td class="num">${c.proy<0?'<span class="pill bad">falta '+fmt(-c.proy)+'</span>':'<span class="pill ok">alcanza</span>'}</td>
+      </tr>`).join('') || '<tr><td colspan="6" class="tag">Sin cuentas cargadas.</td></tr>';
+    document.getElementById('fCtaSaldo').textContent=fmt(cs.reduce((s,c)=>s+c.saldo,0));
+    document.getElementById('fCtaIng').textContent=fmt(cs.reduce((s,c)=>s+c.ing,0));
+    document.getElementById('fCtaPag').textContent='-'+fmt(cs.reduce((s,c)=>s+c.pag,0));
+    const totProy=cs.reduce((s,c)=>s+c.proy,0); const fp=document.getElementById('fCtaProy'); fp.textContent=fmt(totProy); fp.classList.toggle('neg',totProy<0);
+
+    // gráfico de flujo (SVG propio) — eje estrictamente por fecha
+    const labels=['Inicio'], data=[disp], info=[{titulo:'Inicio (disponible de hoy)',inicio:true}];
+    arr.forEach(r=>{ labels.push(fmtFechaCorta(r.fecha)); data.push(r.acum); info.push({titulo:fmtFecha(r.fecha),ing:r.ing,pag:r.pag}); });
+    // posición cronológica de "hoy": después de las fechas ya vencidas
+    const tISO=todayISO(); let jPast=0; arr.forEach(r=>{ if(String(r.fecha)<tISO) jPast++; });
+    renderFlujoChart(labels,data,jPast+0.5,info,disp);
+  }
+
+  /* ---------- VENCIMIENTOS ---------- */
+  function ctaOptions(sel){ return '<option value=""'+(sel?'':' selected')+'>—</option>'+CUENTAS.map(c=>`<option ${c.nombre===sel?'selected':''}>${esc(c.nombre)}</option>`).join(''); }
+  function tipoOptions(sel){ const base=TIPOS.slice(); if(sel&&!base.includes(sel))base.unshift(sel); return base.map(t=>`<option ${t===sel?'selected':''}>${esc(t)}</option>`).join(''); }
+
+  function currentFilterList(){
+    const fc=document.getElementById('fCta').value, ft=document.getElementById('fTipo').value, hp=document.getElementById('fHidePaid').checked;
+    return VTOS.map((v,i)=>({v,i})).filter(({v})=>(!fc||v.cuenta===fc)&&(!ft||v.tipo===ft)&&(!hp||!v.pagado));
+  }
+  function renderVtos(){
+    const body=document.getElementById('vtoBody');
+    const list=currentFilterList(); // orden de carga, sin reordenar (evita que las filas salten al editar)
+    if(list.length===0){ body.innerHTML='<tr><td colspan="8" class="tag">No hay vencimientos. Agregá uno con el botón de arriba.</td></tr>'; }
+    else body.innerHTML=list.map(({v})=>`<tr data-id="${v.id}" class="${v.pagado?'paid':''}">
+        <td><input class="dt" type="date" data-f="fecha" value="${esc(v.fecha||'')}"></td>
+        <td><input class="t" data-f="detalle" value="${esc(v.detalle||'')}" placeholder="Concepto"></td>
+        <td><select class="sel" data-f="cuenta">${ctaOptions(v.cuenta)}</select></td>
+        <td><select class="sel" data-f="tipo">${tipoOptions(v.tipo)}</select></td>
+        <td><select class="mov" data-f="mov"><option value="eg" ${v.mov!=='in'?'selected':''}>Pago</option><option value="in" ${v.mov==='in'?'selected':''}>Ingreso</option></select></td>
+        <td class="num"><input class="money" inputmode="numeric" data-f="monto" value="${v.monto?Math.round(num(v.monto)).toLocaleString('es-AR'):''}" placeholder="0"></td>
+        <td style="text-align:center"><input type="checkbox" data-f="pagado" ${v.pagado?'checked':''} style="width:auto"></td>
+        <td><button class="del" title="Borrar">✕</button></td>
+      </tr>`).join('');
+    // listeners
+    body.querySelectorAll('tr[data-id]').forEach(tr=>{
+      const id=tr.getAttribute('data-id'); const v=VTOS.find(x=>x.id===id); if(!v)return;
+      tr.querySelectorAll('[data-f]').forEach(el=>{
+        const f=el.getAttribute('data-f');
+        const ev=(el.type==='checkbox'||el.tagName==='SELECT'||el.type==='date')?'change':'input';
+        el.addEventListener(ev,()=>{
+          if(f==='pagado') v.pagado=el.checked;
+          else if(f==='monto') v[f]=num(el.value);
+          else v[f]=el.value;
+          saveVto();
+          if(f==='pagado'){ renderVtos(); }
+          updateVtoTotals();
+        });
+        if(f==='monto') el.addEventListener('blur',()=>{ el.value=el.value.trim()===''?'':Math.round(num(el.value)).toLocaleString('es-AR'); });
+      });
+      tr.querySelector('.del').addEventListener('click',()=>{ VTOS=VTOS.filter(x=>x.id!==id); saveVto(); renderVtos(); });
+    });
+    updateVtoTotals();
+  }
+  function updateVtoTotals(){
+    document.getElementById('vtoTotPag').textContent='-'+fmt(totalPagar());
+    document.getElementById('vtoTotIng').textContent=fmt(totalIngresos());
+    updateSticky();
+  }
+  function addVto(){
+    VTOS.push({id:uid(),fecha:todayISO(),detalle:"",cuenta:"",tipo:"Cheque",mov:"eg",monto:0,pagado:false});
+    saveVto();
+    // limpiar filtros: si hay uno activo, la fila nueva (cuenta/tipo vacíos) quedaría oculta y parecería borrada
+    const fc=document.getElementById('fCta'), ft=document.getElementById('fTipo'), hp=document.getElementById('fHidePaid');
+    if(fc)fc.value=''; if(ft)ft.value=''; if(hp)hp.checked=false;
+    if(curTab!=='vto') showTab('vto'); else renderVtos();
+    setTimeout(()=>{ const rows=document.querySelectorAll('#vtoBody tr'); const last=rows[rows.length-1]; if(last){ if(last.scrollIntoView) last.scrollIntoView({block:'center'}); const inp=last.querySelector('[data-f="detalle"]'); if(inp)inp.focus(); } },30);
+  }
+
+  /* ---------- SALDOS ---------- */
+  function renderSaldos(){
+    const body=document.getElementById('salBody');
+    if(CUENTAS.length===0){ body.innerHTML='<tr><td colspan="3" class="tag">Sin cuentas. Agregá una.</td></tr>'; }
+    else body.innerHTML=CUENTAS.map(c=>`<tr data-id="${c.id}">
+        <td><input class="t" data-f="nombre" value="${esc(c.nombre||'')}" placeholder="Nombre de la cuenta"></td>
+        <td class="num"><input class="money" inputmode="numeric" data-f="saldo" value="${c.saldo?Math.round(num(c.saldo)).toLocaleString('es-AR'):'0'}"></td>
+        <td><button class="del" title="Borrar">✕</button></td>
+      </tr>`).join('');
+    body.querySelectorAll('tr[data-id]').forEach(tr=>{
+      const id=tr.getAttribute('data-id'); const c=CUENTAS.find(x=>x.id===id); if(!c)return;
+      const oldName=c.nombre;
+      tr.querySelector('[data-f="nombre"]').addEventListener('change',e=>{ const nn=e.target.value; VTOS.forEach(v=>{if(v.cuenta===c.nombre)v.cuenta=nn;}); c.nombre=nn; saveCta(); saveVto(); });
+      const sInp=tr.querySelector('[data-f="saldo"]');
+      sInp.addEventListener('input',()=>{ c.saldo=num(sInp.value); saveCta(); document.getElementById('salTot').textContent=fmt(totalDisponible()); updateSticky(); });
+      sInp.addEventListener('blur',()=>{ sInp.value=Math.round(num(sInp.value)).toLocaleString('es-AR'); });
+      tr.querySelector('.del').addEventListener('click',()=>{ CUENTAS=CUENTAS.filter(x=>x.id!==id); saveCta(); renderSaldos(); });
+    });
+    document.getElementById('salTot').textContent=fmt(totalDisponible());
+  }
+  function addCta(){ CUENTAS.push({id:uid(),nombre:"",saldo:0}); saveCta(); if(curTab!=='sal') showTab('sal'); else renderSaldos();
+    setTimeout(()=>{ const rows=document.querySelectorAll('#salBody tr'); const last=rows[rows.length-1]; if(last){ const inp=last.querySelector('[data-f="nombre"]'); if(inp)inp.focus(); } },30); }
+
+  /* ---------- filtros ---------- */
+  function refreshFilters(){
+    const fc=document.getElementById('fCta'), ft=document.getElementById('fTipo');
+    const cv=fc.value, tv=ft.value;
+    fc.innerHTML='<option value="">Todas las cuentas</option>'+[...new Set([...CUENTAS.map(c=>c.nombre),...VTOS.map(v=>v.cuenta).filter(Boolean)])].filter(Boolean).map(n=>`<option ${n===cv?'selected':''}>${esc(n)}</option>`).join('');
+    ft.innerHTML='<option value="">Todos los tipos</option>'+[...new Set(VTOS.map(v=>v.tipo).filter(Boolean))].map(t=>`<option ${t===tv?'selected':''}>${esc(t)}</option>`).join('');
+  }
+  ['fCta','fTipo','fHidePaid'].forEach(id=>document.getElementById(id).addEventListener('change',renderVtos));
+
+  /* ---------- import / export / reset ---------- */
+  function exportJSON(){
+    const blob=new Blob([JSON.stringify({cuentas:CUENTAS,vtos:VTOS},null,2)],{type:'application/json'});
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='calculadora-pagos.json'; a.click(); URL.revokeObjectURL(a.href);
+  }
+  function importJSON(e){ const f=e.target.files[0]; if(!f)return; const r=new FileReader(); r.onload=()=>{ try{ const d=JSON.parse(r.result); if(!confirm('¿Reemplazar las cuentas y vencimientos por los del archivo? Las filas cargadas automáticamente (acreditaciones de Nave) se conservan.'))return; const auto=VTOS.filter(v=>v.origen); if(Array.isArray(d.cuentas))CUENTAS=d.cuentas; if(Array.isArray(d.vtos))VTOS=d.vtos.filter(v=>!v.origen).concat(auto); bumpUid(); VTOS.forEach(v=>{ if(!v.mov)v.mov='eg'; }); ensureUniqueIds(); saveCta(); saveVto(); renderAll(); }catch(err){ alert('No se pudo leer el archivo: '+err.message); } }; r.readAsText(f); e.target.value=''; }
+  function clearAll(){ if(!confirm('¿Vaciar todo? Se borran cuentas y vencimientos.'))return; CUENTAS=[]; VTOS=[]; saveCta(); saveVto(); renderAll(); }
+
+  // wiring de botones (sin onclick inline: funciona también dentro del panel de Cowork)
+  document.getElementById('tb-res').addEventListener('click',()=>showTab('res'));
+  document.getElementById('tb-vto').addEventListener('click',()=>showTab('vto'));
+  document.getElementById('tb-sal').addEventListener('click',()=>showTab('sal'));
+  document.getElementById('btnAddVto').addEventListener('click',addVto);
+  document.getElementById('btnSortVto').addEventListener('click',()=>{ VTOS.sort((a,b)=>String(a.fecha||'').localeCompare(String(b.fecha||''))); saveVto(); renderVtos(); });
+  document.getElementById('btnAddCta').addEventListener('click',addCta);
+  document.getElementById('btnExport').addEventListener('click',exportJSON);
+  document.getElementById('btnImport').addEventListener('click',()=>document.getElementById('imp').click());
+  document.getElementById('imp').addEventListener('change',importJSON);
+  document.getElementById('btnClear').addEventListener('click',clearAll);
+
+  showTab('res'); load().then(ok=>{ if(ok) renderAll(); });
+</script>
+</body>
+</html>
