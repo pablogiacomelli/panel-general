@@ -152,11 +152,11 @@
       <span class="sp"></span>
       <button class="btn" id="btnAddVto">+ Agregar vencimiento</button>
     </div>
-    <p class="hint">Las filas quedan en el orden en que las cargás; usá <b>Ordenar por fecha</b> cuando quieras acomodarlas. Marcá un vencimiento como <b>pagado</b> con el tilde de la última columna: deja de contar en el balance proyectado (ya salió de tu saldo). El "Tipo" es el medio de pago (cheque, transferencia, etc.) y la "Cuenta" es de dónde sale la plata.</p>
+    <p class="hint">Tocá el encabezado <b>Fecha</b> para ordenar: de la más cercana a la más lejana (▲), al revés (▼) o en el orden en que las cargaste. Este equipo recuerda el orden elegido. Marcá un vencimiento como <b>pagado</b> con el tilde de la última columna: deja de contar en el balance proyectado (ya salió de tu saldo). El "Tipo" es el medio de pago (cheque, transferencia, etc.) y la "Cuenta" es de dónde sale la plata.</p>
     <div style="overflow-x:auto">
     <table id="tblVto">
       <thead><tr>
-        <th style="width:150px">Fecha</th>
+        <th style="width:150px;cursor:pointer;user-select:none" id="thFechaVto" title="Ordenar por fecha">Fecha <span id="sortVtoIco"></span></th>
         <th>Detalle</th>
         <th style="width:150px">Cuenta (de dónde)</th>
         <th style="width:140px">Tipo</th>
@@ -423,7 +423,12 @@
   }
   function renderVtos(){
     const body=document.getElementById('vtoBody');
-    const list=currentFilterList(); // orden de carga, sin reordenar (evita que las filas salten al editar)
+    // 15/12/2026 (Pablo): clic en el encabezado Fecha ordena la vista (mas cercana primero, otro clic invierte, otro vuelve al orden de carga).
+    // El orden queda recordado en este navegador y NO cambia el orden guardado en n8n (no genera conflictos entre compu y celu).
+    let list=currentFilterList();
+    const so=localStorage.getItem('calc_vto_orden')||'asc';
+    if(so!=='carga') list=list.slice().sort((a,b)=>{ const c=String(a.v.fecha||'9999').localeCompare(String(b.v.fecha||'9999')); return so==='desc'?-c:c; });
+    const ico=document.getElementById('sortVtoIco'); if(ico) ico.textContent=so==='asc'?'▲':(so==='desc'?'▼':'');
     if(list.length===0){ body.innerHTML='<tr><td colspan="8" class="tag">No hay vencimientos. Agregá uno con el botón de arriba.</td></tr>'; }
     else body.innerHTML=list.map(({v})=>`<tr data-id="${v.id}" class="${v.pagado?'paid':''}">
         <td><input class="dt" type="date" data-f="fecha" value="${esc(v.fecha||'')}"></td>
@@ -515,6 +520,7 @@
   document.getElementById('tb-vto').addEventListener('click',()=>showTab('vto'));
   document.getElementById('tb-sal').addEventListener('click',()=>showTab('sal'));
   document.getElementById('btnAddVto').addEventListener('click',addVto);
+  document.getElementById('thFechaVto').addEventListener('click',()=>{ const o=localStorage.getItem('calc_vto_orden')||'asc'; localStorage.setItem('calc_vto_orden', o==='asc'?'desc':(o==='desc'?'carga':'asc')); renderVtos(); });
   document.getElementById('btnSortVto').addEventListener('click',()=>{ VTOS.sort((a,b)=>String(a.fecha||'').localeCompare(String(b.fecha||''))); saveVto(); renderVtos(); });
   document.getElementById('btnAddCta').addEventListener('click',addCta);
   document.getElementById('btnExport').addEventListener('click',exportJSON);
